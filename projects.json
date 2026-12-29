@@ -1,0 +1,22 @@
+{
+  "site": {
+    "title": "Web Projects",
+    "subtitle": "独立 Web 项目合集与在线预览导航 · 托管于 GitHub Pages",
+    "repository": "https://github.com/44774/antigravity-remote-public-web-projects",
+    "defaultBranch": "main"
+  },
+  "projects": [
+    {
+      "slug": "starter-template",
+      "title": "示例项目模板",
+      "description": "展示标准项目目录结构、相对路径规范以及返回导航页链接的最小静态页面示例，可直接作为新项目参考模板。",
+      "path": "projects/starter-template/",
+      "category": "模板",
+      "tags": ["HTML", "CSS", "JavaScript", "Template"],
+      "status": "live",
+      "createdAt": "2026-12-29",
+      "updatedAt": "2026-12-29",
+      "featured": true
+    }
+  ]
+}
