@@ -2,150 +2,136 @@
   "use strict";
 
   // =========================================================================
-  // Curated Garbled Character Sets (Dark -> Bright visual density ramps)
+  // Garbled Character Pools (Mojibake / Corrupted CJK / Latin-1 / Shade / Void)
   // =========================================================================
-  const CHARSETS = {
-    mojibake: {
-      id: "mojibake",
-      label: "MOJIBAKE (锟斤拷/Ã©)",
-      badge: "UTF-8×GBK CORRUPT",
-      ramp: [
-        "·", ":", "¬", "¿", "±", "ø", "â", "Ã", "Æ", "Þ", "Ð",
-        "░", "屯", "烫", "斤", "拷", "锟", "▒", "Ø", "▓", "█"
-      ],
-      glitch: ["\uFFFD", "锟", "斤", "拷", "烫", "Ã", "â", "€", "Ø", "Æ", "∅", "░", "▒"],
-      stars: ["·", "°", "ø", "×", "∅", "¬", "¤", "\uFFFD"]
-    },
-    cjk: {
-      id: "cjk",
-      label: "CJK-CORRUPT (锟斤拷烫)",
-      badge: "GBK×BIG5 BROKEN",
-      ramp: [
-        "丶", "丨", "十", "口", "囗", "回", "囚", "屯", "烫",
-        "斤", "拷", "锟", "濧", "緅", "靨", "囖", "▓", "█"
-      ],
-      glitch: ["锟", "斤", "拷", "烫", "屯", "濧", "緅", "靨", "囖", "囗", "\uFFFD"],
-      stars: ["丶", "〇", "口", "¤", "·", "×"]
-    },
-    braille: {
-      id: "braille",
-      label: "BRAILLE (盲文噪点)",
-      badge: "U+2800 NOISE FIELD",
-      ramp: [
-        "⠁", "⠂", "⠄", "⠈", "⠐", "⠒", "⠔", "⠖", "⠶", "⠷", "⠿", "⡿", "⣿"
-      ],
-      glitch: ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏", "⣿", "\uFFFD"],
-      stars: ["⠁", "⠈", "⠐", "⠄", "⠂", "⠒"]
-    },
-    ascii: {
-      id: "ascii",
-      label: "ASCII-RAW (原始终端)",
-      badge: "RAW 7-BIT / HEX",
-      ramp: [
-        ".", ":", "-", "~", "=", "+", "*", "x", "0", "F", "#", "%", "@", "█"
-      ],
-      glitch: ["?", "#", "%", "0", "x", "F", "!", "/", "\\", "|", "_"],
-      stars: [".", ":", "+", "*", "0", "x"]
-    }
-  };
-
-  const MOJIBAKE_TOKENS = [
-    "锟斤拷", "烫烫烫", "屯屯屯", "Ã©", "â€”", "ï¿½", "Ø", "Æ", "Þ",
-    "Ð", "ß", "░", "▒", "▓", "\uFFFD", "∅", "0x00", "ï»¿", "ｱｲｳ"
+  const RAMP = [
+    "·", ":", "¬", "¿", "±", "ø", "â", "Ã", "Æ", "Þ", "Ð",
+    "░", "屯", "烫", "斤", "拷", "锟", "▒", "Ø", "▓", "█"
   ];
 
-  // =========================================================================
-  // Application State
-  // =========================================================================
-  const state = {
-    charset: "mojibake",
-    mass: 1.0,
-    spin: 0.86,
-    entropy: 0.72,
-    frozen: false,
-    time: 0,
-    consumedBytes: 0,
-    flareEnergy: 0,
-    pointer: {
-      x: 0.5,
-      y: 0.48,
-      targetX: 0.5,
-      targetY: 0.48,
-      active: false,
-      pressing: false
-    },
-    cols: 0,
-    rows: 0,
-    cellW: 11.5,
-    cellH: 15.5,
-    fontSize: 11,
-    lastFrameGrid: [],
-    reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  };
+  const GLITCH = [
+    "\uFFFD", "锟", "斤", "拷", "烫", "屯", "Ã", "â", "€",
+    "Ø", "Æ", "Þ", "Ð", "ß", "∅", "░", "▒", "▓", "ｱ", "ｲ", "ｳ"
+  ];
+
+  const TITLE_CORE = [
+    "█", "▓", "锟", "斤", "拷", "烫", "Ø", "Æ", "Þ", "Ð",
+    "Ã", "\uFFFD", "▓", "█", "▒", "屯", "ß", "▓"
+  ];
+
+  const TITLE_AURA = ["░", "·", ":", "¬", "ø", "∅", "\uFFFD", "±"];
+  const VOID_DUST = ["·", ":", "°", "ø", "¬", "∅", "×", "\uFFFD", "⠁", "⠈", "⠐"];
 
   // =========================================================================
-  // DOM References
+  // Character-Matrix Letterforms for "HOLLOW" (Large 7-row & Compact 5-row)
+  // =========================================================================
+  const FONT_LARGE = {
+    H: [
+      "##.....##",
+      "##.....##",
+      "##.....##",
+      "#########",
+      "##.....##",
+      "##.....##",
+      "##.....##"
+    ],
+    O: [
+      ".#######.",
+      "##.....##",
+      "##.....##",
+      "##.....##",
+      "##.....##",
+      "##.....##",
+      ".#######."
+    ],
+    L: [
+      "##......",
+      "##......",
+      "##......",
+      "##......",
+      "##......",
+      "##......",
+      "########"
+    ],
+    W: [
+      "##.......##",
+      "##.......##",
+      "##...#...##",
+      "##..###..##",
+      "##.##.##.##",
+      "####...####",
+      ".##.....##."
+    ]
+  };
+
+  const FONT_COMPACT = {
+    H: [
+      "#...#",
+      "#...#",
+      "#####",
+      "#...#",
+      "#...#"
+    ],
+    O: [
+      ".###.",
+      "#...#",
+      "#...#",
+      "#...#",
+      ".###."
+    ],
+    L: [
+      "#....",
+      "#....",
+      "#....",
+      "#....",
+      "#####"
+    ],
+    W: [
+      "#.....#",
+      "#.....#",
+      "#..#..#",
+      "##.#.##",
+      ".#...#."
+    ]
+  };
+
+  const WORD = "HOLLOW";
+
+  // =========================================================================
+  // Canvas & Engine State
   // =========================================================================
   const canvas = document.getElementById("hollow-canvas");
   const ctx = canvas.getContext("2d", { alpha: false });
 
-  const headerEncodingBadge = document.getElementById("header-encoding-badge");
-  const telemetryCharset = document.getElementById("telemetry-charset");
-  const telemetryRadius = document.getElementById("telemetry-radius");
-  const telemetrySpin = document.getElementById("telemetry-spin");
-  const telemetryConsumed = document.getElementById("telemetry-consumed");
-  const telemetryGrid = document.getElementById("telemetry-grid");
-  const heroTitle = document.getElementById("hero-title");
-  const heroGlyphEcho = document.getElementById("hero-glyph-echo");
-
-  const feedForm = document.getElementById("feed-form");
-  const feedInput = document.getElementById("feed-input");
-  const charsetButtons = Array.from(document.querySelectorAll(".charset-btn"));
-  const paramsToggleBtn = document.getElementById("params-toggle-btn");
-  const physicsDrawer = document.getElementById("physics-drawer");
-  const freezeToggleBtn = document.getElementById("freeze-toggle-btn");
-  const audioToggleBtn = document.getElementById("audio-toggle-btn");
-  const snapshotBtn = document.getElementById("snapshot-btn");
-
-  const massSlider = document.getElementById("mass-slider");
-  const massOutput = document.getElementById("mass-output");
-  const spinSlider = document.getElementById("spin-slider");
-  const spinOutput = document.getElementById("spin-output");
-  const entropySlider = document.getElementById("entropy-slider");
-  const entropyOutput = document.getElementById("entropy-output");
-
-  const labInput = document.getElementById("lab-input");
-  const labOutput = document.getElementById("lab-output");
-  const labDistanceSlider = document.getElementById("lab-distance-slider");
-  const labDistanceOutput = document.getElementById("lab-distance-output");
-  const labSourceBytes = document.getElementById("lab-source-bytes");
-  const labCorruptionRate = document.getElementById("lab-corruption-rate");
-  const labRerollBtn = document.getElementById("lab-reroll-btn");
-  const labCopyBtn = document.getElementById("lab-copy-btn");
-  const labCastBtn = document.getElementById("lab-cast-btn");
-
-  const consumedLogList = document.getElementById("consumed-log-list");
-
-  const snapshotModal = document.getElementById("snapshot-modal");
-  const snapshotPre = document.getElementById("snapshot-pre");
-  const snapshotCopyBtn = document.getElementById("snapshot-copy-btn");
-  const snapshotCloseBtn = document.getElementById("snapshot-close-btn");
-
-  const toastEl = document.getElementById("toast");
+  const state = {
+    time: 0,
+    flareEnergy: 0,
+    cols: 0,
+    rows: 0,
+    cellW: 9.2,
+    cellH: 13.0,
+    fontSize: 10.5,
+    viewW: 0,
+    viewH: 0,
+    dpr: 1,
+    gridOriginX: 0,
+    gridOriginY: 0,
+    titleMask: null,      // Uint8Array: 2 = solid letter stroke, 1 = subtle corona
+    titleBottomCells: [], // Anchor cells along bottom of HOLLOW for shedding embers
+    pointer: {
+      x: 0.5,
+      y: 0.56,
+      targetX: 0.5,
+      targetY: 0.56,
+      active: false,
+      pressing: false
+    },
+    reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  };
 
   // =========================================================================
-  // Utility Helpers
+  // Math & Character Helpers
   // =========================================================================
-  let toastTimer = null;
-  function showToast(message) {
-    toastEl.textContent = message;
-    toastEl.classList.add("is-visible");
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toastEl.classList.remove("is-visible");
-    }, 2200);
-  }
-
   function hash2D(x, y, t) {
     const n = Math.sin(x * 127.1 + y * 311.7 + t * 19.37) * 43758.5453123;
     return n - Math.floor(n);
@@ -156,255 +142,27 @@
     return code >= 0x2e80 && code <= 0x9fff;
   }
 
-  function utf8ByteLength(str) {
-    return new TextEncoder().encode(str).length;
-  }
-
-  function formatTimeStamp(date = new Date()) {
-    const h = String(date.getHours()).padStart(2, "0");
-    const m = String(date.getMinutes()).padStart(2, "0");
-    const s = String(date.getSeconds()).padStart(2, "0");
-    return `${h}:${m}:${s}`;
-  }
-
-  // =========================================================================
-  // Optional Generative Deep-Space Web Audio Engine (OFF by default)
-  // =========================================================================
-  const sound = {
-    ctx: null,
-    master: null,
-    droneOscA: null,
-    droneOscB: null,
-    noiseFilter: null,
-    enabled: false,
-
-    init() {
-      if (this.ctx) return;
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-
-      const audioCtx = new AudioCtx();
-      const master = audioCtx.createGain();
-      master.gain.value = 0.0001;
-      master.connect(audioCtx.destination);
-
-      // Sub-harmonic gravitational hum (detuned pair for slow cosmic beating)
-      const oscA = audioCtx.createOscillator();
-      const oscB = audioCtx.createOscillator();
-      const droneGain = audioCtx.createGain();
-      oscA.type = "sine";
-      oscB.type = "triangle";
-      oscA.frequency.value = 46;
-      oscB.frequency.value = 46.65;
-      droneGain.gain.value = 0.14;
-
-      const droneFilter = audioCtx.createBiquadFilter();
-      droneFilter.type = "lowpass";
-      droneFilter.frequency.value = 110;
-
-      oscA.connect(droneFilter);
-      oscB.connect(droneFilter);
-      droneFilter.connect(droneGain);
-      droneGain.connect(master);
-
-      // Filtered cosmic brown/pink noise representing accretion turbulence
-      const bufferSize = audioCtx.sampleRate * 2;
-      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      let lastOut = 0;
-      for (let i = 0; i < bufferSize; i++) {
-        const white = Math.random() * 2 - 1;
-        data[i] = (lastOut + 0.02 * white) / 1.02;
-        lastOut = data[i];
-        data[i] *= 2.4;
-      }
-
-      const noiseSource = audioCtx.createBufferSource();
-      noiseSource.buffer = noiseBuffer;
-      noiseSource.loop = true;
-
-      const noiseFilter = audioCtx.createBiquadFilter();
-      noiseFilter.type = "bandpass";
-      noiseFilter.frequency.value = 140;
-      noiseFilter.Q.value = 1.4;
-
-      const noiseGain = audioCtx.createGain();
-      noiseGain.gain.value = 0.18;
-
-      noiseSource.connect(noiseFilter);
-      noiseFilter.connect(noiseGain);
-      noiseGain.connect(master);
-
-      oscA.start();
-      oscB.start();
-      noiseSource.start();
-
-      this.ctx = audioCtx;
-      this.master = master;
-      this.droneOscA = oscA;
-      this.droneOscB = oscB;
-      this.noiseFilter = noiseFilter;
-    },
-
-    toggle() {
-      this.init();
-      if (!this.ctx) {
-        showToast("当前浏览器不支持 Web Audio 声场");
-        return false;
-      }
-      if (this.ctx.state === "suspended") {
-        this.ctx.resume();
-      }
-      this.enabled = !this.enabled;
-      const now = this.ctx.currentTime;
-      this.master.gain.cancelScheduledValues(now);
-      this.master.gain.setTargetAtTime(this.enabled ? 0.32 : 0.0001, now, 0.25);
-      return this.enabled;
-    },
-
-    updateParams(mass, spin) {
-      if (!this.ctx || !this.enabled) return;
-      const now = this.ctx.currentTime;
-      const baseFreq = 54 - (mass - 0.65) * 18;
-      this.droneOscA.frequency.setTargetAtTime(baseFreq, now, 0.2);
-      this.droneOscB.frequency.setTargetAtTime(baseFreq + 0.4 + spin * 0.5, now, 0.2);
-      this.noiseFilter.frequency.setTargetAtTime(100 + spin * 95, now, 0.2);
-    },
-
-    pulseHorizon() {
-      if (!this.ctx || !this.enabled) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(125 + Math.random() * 55, now);
-      osc.frequency.exponentialRampToValueAtTime(34, now + 0.16);
-      gain.gain.setValueAtTime(0.06, now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-      osc.connect(gain);
-      gain.connect(this.master);
-      osc.start(now);
-      osc.stop(now + 0.2);
-    }
-  };
-
-  // =========================================================================
-  // Background Lensed Starfield & Infalling Character Particles
-  // =========================================================================
-  const stars = [];
-  function initStars() {
-    stars.length = 0;
-    for (let i = 0; i < 115; i++) {
-      stars.push({
-        x: (Math.random() - 0.5) * 11.5,
-        y: (Math.random() - 0.5) * 7.2,
-        twinkleOffset: Math.random() * Math.PI * 2,
-        speed: 0.35 + Math.random() * 1.1,
-        brightness: 0.24 + Math.random() * 0.58,
-        glyphIdx: Math.floor(Math.random() * 8)
-      });
-    }
-  }
-
-  const infallingParticles = [];
-
-  function spawnTextIntoOrbit(text, originNx = null, originNy = null) {
-    const clean = text.trim();
-    if (!clean) return;
-    const chars = Array.from(clean);
-    const baseAngle =
-      originNx !== null && originNy !== null
-        ? Math.atan2(originNy, originNx)
-        : Math.random() * Math.PI * 2;
-    const baseRadius =
-      originNx !== null && originNy !== null
-        ? Math.max(1.45, Math.min(4.6, Math.hypot(originNx, originNy)))
-        : 2.85 + Math.random() * 1.25;
-
-    chars.forEach((ch, idx) => {
-      if (ch === " ") return;
-      infallingParticles.push({
-        original: ch,
-        char: ch,
-        angle: baseAngle + idx * 0.085,
-        radius: baseRadius + idx * 0.045,
-        radialSpeed: 0.24 + Math.random() * 0.14,
-        tiltScale: 0.34 + (Math.random() - 0.5) * 0.14,
-        bytes: utf8ByteLength(ch),
-        age: 0,
-        corruption: 0
-      });
-    });
-
-    // Keep particle pool bounded for smooth 60 FPS
-    if (infallingParticles.length > 260) {
-      infallingParticles.splice(0, infallingParticles.length - 260);
-    }
-  }
-
-  function spawnAmbientMatterBurst(nx, ny) {
-    const activeSet = CHARSETS[state.charset];
-    const burstLen = 4 + Math.floor(Math.random() * 5);
-    let str = "";
-    for (let i = 0; i < burstLen; i++) {
-      str += activeSet.glitch[Math.floor(Math.random() * activeSet.glitch.length)];
-    }
-    spawnTextIntoOrbit(str, nx, ny);
-  }
-
-  // =========================================================================
-  // Canvas Sizing & Grid Calculation
-  // =========================================================================
-  let dpr = 1;
-  let viewW = 0;
-  let viewH = 0;
-
-  function resizeCanvas() {
-    const rect = canvas.getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    viewW = Math.max(320, Math.floor(rect.width));
-    viewH = Math.max(420, Math.floor(rect.height));
-
-    canvas.width = Math.floor(viewW * dpr);
-    canvas.height = Math.floor(viewH * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    // Responsive monospace cell size so density looks crisp on both mobile and wide screens
-    const isCompact = viewW < 720;
-    state.cellW = isCompact ? 9.5 : 11.2;
-    state.cellH = isCompact ? 13.5 : 15.2;
-    state.fontSize = isCompact ? 10 : 11.5;
-
-    state.cols = Math.max(34, Math.floor(viewW / state.cellW));
-    state.rows = Math.max(24, Math.floor(viewH / state.cellH));
-
-    telemetryGrid.textContent = `${state.cols} × ${state.rows} GLYPHS`;
-  }
-
-  // =========================================================================
-  // Color Mapping (Astrophysical Blackbody: Ember -> Rust -> Amber -> Bone White)
-  // =========================================================================
+  // Astrophysical Blackbody Color Ramp (Obsidian -> Ember -> Rust -> Amber -> Incandescent Bone)
   function getBlackbodyColor(intensity, doppler) {
-    // intensity in [0, 1.4], doppler in [-1, 1] (positive = approaching/blueshifted)
     const t = Math.min(1, Math.max(0, intensity));
-    const heat = Math.min(1, Math.max(0, t + doppler * 0.16));
+    const heat = Math.min(1, Math.max(0, t + doppler * 0.17));
 
     let r, g, b;
-    if (heat < 0.35) {
-      const k = heat / 0.35;
-      r = Math.round(62 + k * 92);
-      g = Math.round(30 + k * 34);
-      b = Math.round(24 + k * 14);
+    if (heat < 0.34) {
+      const k = heat / 0.34;
+      r = Math.round(58 + k * 96);
+      g = Math.round(28 + k * 36);
+      b = Math.round(22 + k * 16);
     } else if (heat < 0.72) {
-      const k = (heat - 0.35) / 0.37;
-      r = Math.round(154 + k * 76);
-      g = Math.round(64 + k * 90);
-      b = Math.round(38 + k * 42);
+      const k = (heat - 0.34) / 0.38;
+      r = Math.round(154 + k * 78);
+      g = Math.round(64 + k * 94);
+      b = Math.round(38 + k * 46);
     } else {
       const k = (heat - 0.72) / 0.28;
-      r = Math.round(230 + k * 24);
-      g = Math.round(154 + k * 84);
-      b = Math.round(80 + k * 136);
+      r = Math.round(232 + k * 22);
+      g = Math.round(158 + k * 84);
+      b = Math.round(84 + k * 136);
     }
 
     const alpha = Math.min(1, 0.16 + t * 0.92);
@@ -412,258 +170,509 @@
   }
 
   // =========================================================================
-  // Real-Time Relativistic Garbled-Character Black Hole Renderer
+  // Build Character-Grid Mask for "HOLLOW"
   // =========================================================================
-  const DISK_ROLL = -0.155; // Subtle cinematic tilt (-8.9 deg)
-  const COS_ROLL = Math.cos(DISK_ROLL);
-  const SIN_ROLL = Math.sin(DISK_ROLL);
+  function buildTitleMask() {
+    const { cols, rows } = state;
+    const mask = new Uint8Array(cols * rows);
+    const bottomCells = [];
 
-  function renderFrame(dt) {
-    const activeSet = CHARSETS[state.charset];
-    const ramp = activeSet.ramp;
-    const rampLen = ramp.length;
-    const glitchPool = activeSet.glitch;
+    // Pick large or compact matrix based on available horizontal columns
+    const useLarge = cols >= 84;
+    const font = useLarge ? FONT_LARGE : FONT_COMPACT;
+    const gap = useLarge ? (cols >= 115 ? 4 : 3) : (cols >= 52 ? 2 : 1);
+    const letterHeight = font.H.length;
 
-    // Smooth pointer parallax
-    state.pointer.x += (state.pointer.targetX - state.pointer.x) * Math.min(1, dt * 5);
-    state.pointer.y += (state.pointer.targetY - state.pointer.y) * Math.min(1, dt * 5);
-
-    // Decay horizon flare energy
-    state.flareEnergy = Math.max(0, state.flareEnergy - dt * 1.45);
-
-    // Clear abyssal canvas
-    ctx.fillStyle = "#040405";
-    ctx.fillRect(0, 0, viewW, viewH);
-
-    // Subtle deep radial ambient warmth behind the accretion plane
-    const offsetX = (state.pointer.x - 0.5) * 28;
-    const offsetY = (state.pointer.y - 0.48) * 20;
-    const cx = viewW * 0.5 - offsetX;
-    const cy = viewH * 0.47 - offsetY;
-    const minDim = Math.min(viewW, viewH);
-    const horizonPx = minDim * 0.155 * state.mass;
-
-    const glow = ctx.createRadialGradient(cx, cy, horizonPx * 0.85, cx, cy, horizonPx * 4.4);
-    glow.addColorStop(0, "rgba(226, 145, 68, 0.11)");
-    glow.addColorStop(0.32, "rgba(143, 62, 36, 0.06)");
-    glow.addColorStop(1, "rgba(4, 4, 5, 0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, viewW, viewH);
-
-    // Build grid buffer for both canvas drawing and exact text snapshot export
-    const cols = state.cols;
-    const rows = state.rows;
-    const cellW = state.cellW;
-    const cellH = state.cellH;
-    const gridOriginX = (viewW - cols * cellW) * 0.5;
-    const gridOriginY = (viewH - rows * cellH) * 0.5;
-
-    const charGrid = new Array(rows);
-    for (let r = 0; r < rows; r++) {
-      charGrid[r] = new Array(cols).fill(" ");
+    let totalWidth = 0;
+    for (let i = 0; i < WORD.length; i++) {
+      totalWidth += font[WORD[i]][0].length;
+      if (i < WORD.length - 1) totalWidth += gap;
     }
 
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const baseFont = `${state.fontSize}px "JetBrains Mono", "Noto Sans Mono CJK SC", monospace`;
-    const wideFont = `${Math.max(8.5, state.fontSize * 0.82)}px "JetBrains Mono", "Noto Sans Mono CJK SC", monospace`;
-    ctx.font = baseFont;
+    const startCol = Math.max(1, Math.floor((cols - totalWidth) * 0.5));
+    // Place HOLLOW cleanly in the upper space above the black hole's lensed upper halo
+    const startRow = Math.max(2, Math.floor(rows * 0.075));
 
-    const t = state.time;
-    const spin = state.spin;
-    const entropy = state.entropy;
-    const flare = state.flareEnergy;
+    let cursorCol = startCol;
+    for (let i = 0; i < WORD.length; i++) {
+      const glyph = font[WORD[i]];
+      const gw = glyph[0].length;
 
-    // 1. Background Gravitationally Lensed Starfield
-    for (let i = 0; i < stars.length; i++) {
-      const s = stars[i];
-      // Slight parallax drift with pointer
-      const sx = s.x + (state.pointer.x - 0.5) * 0.45;
-      const sy = s.y + (state.pointer.y - 0.48) * 0.35;
-      const rTrue = Math.hypot(sx, sy);
-      if (rTrue < 0.32) continue;
+      for (let gy = 0; gy < letterHeight; gy++) {
+        const gridRow = startRow + gy;
+        if (gridRow < 0 || gridRow >= rows) continue;
+        for (let gx = 0; gx < gw; gx++) {
+          if (glyph[gy][gx] !== "#") continue;
+          const gridCol = cursorCol + gx;
+          if (gridCol < 0 || gridCol >= cols) continue;
+          mask[gridRow * cols + gridCol] = 2;
 
-      // Einstein Ring radial deflection: stars behind the hole warp around the photon sphere
-      const rDeflected = rTrue + 0.72 / (rTrue + 0.34);
-      const scale = rDeflected / rTrue;
-      const lx = sx * scale;
-      const ly = sy * scale;
+          // Record lower-edge cells so stray characters can peel off toward the black hole
+          const isBottom = gy === letterHeight - 1 || glyph[gy + 1][gx] !== "#";
+          if (isBottom) {
+            bottomCells.push({ col: gridCol, row: gridRow });
+          }
+        }
+      }
+      cursorCol += gw + gap;
+    }
 
-      const px = cx + lx * horizonPx;
-      const py = cy + ly * horizonPx;
-      const col = Math.floor((px - gridOriginX) / cellW);
-      const row = Math.floor((py - gridOriginY) / cellH);
-
-      if (col >= 0 && col < cols && row >= 0 && row < rows) {
-        const twinkle = 0.55 + 0.45 * Math.sin(t * s.speed + s.twinkleOffset);
-        const starChar = activeSet.stars[s.glyphIdx % activeSet.stars.length];
-        charGrid[row][col] = starChar;
-        const alpha = (s.brightness * twinkle * 0.55).toFixed(2);
-        ctx.fillStyle = `rgba(196, 188, 176, ${alpha})`;
-        ctx.fillText(starChar, gridOriginX + (col + 0.5) * cellW, gridOriginY + (row + 0.5) * cellH);
+    // Mark 1-cell subtle garbled-static aura around solid letter cells
+    for (let r = 1; r < rows - 1; r++) {
+      for (let c = 1; c < cols - 1; c++) {
+        const idx = r * cols + c;
+        if (mask[idx] === 2) continue;
+        if (
+          mask[idx - 1] === 2 ||
+          mask[idx + 1] === 2 ||
+          mask[idx - cols] === 2 ||
+          mask[idx + cols] === 2
+        ) {
+          mask[idx] = 1;
+        }
       }
     }
 
-    // 2. Relativistic Black Hole Field (Shadow + Photon Ring + Accretion Disk + Lensed Halo)
-    const tickQuant = Math.floor(t * (7 + entropy * 11));
-    const ptrNx = (state.pointer.x * viewW - cx) / horizonPx;
-    const ptrNy = (state.pointer.y * viewH - cy) / horizonPx;
+    state.titleMask = mask;
+    state.titleBottomCells = bottomCells;
+  }
+
+  // =========================================================================
+  // Lensed Starfield & Spiraling Garbled Matter Particles
+  // =========================================================================
+  const stars = [];
+  function initStars() {
+    stars.length = 0;
+    for (let i = 0; i < 160; i++) {
+      stars.push({
+        x: (Math.random() - 0.5) * 12.5,
+        y: (Math.random() - 0.5) * 8.2,
+        twinkleOffset: Math.random() * Math.PI * 2,
+        speed: 0.35 + Math.random() * 1.15,
+        brightness: 0.2 + Math.random() * 0.56,
+        glyphIdx: Math.floor(Math.random() * VOID_DUST.length)
+      });
+    }
+  }
+
+  const particles = [];
+
+  function spawnOrbitalText(text, originNx = null, originNy = null) {
+    const chars = Array.from(text);
+    const baseAngle =
+      originNx !== null && originNy !== null
+        ? Math.atan2(originNy, originNx)
+        : Math.random() * Math.PI * 2;
+    const baseRadius =
+      originNx !== null && originNy !== null
+        ? Math.max(1.35, Math.min(4.8, Math.hypot(originNx, originNy)))
+        : 2.7 + Math.random() * 1.4;
+
+    chars.forEach((ch, idx) => {
+      if (ch === " ") return;
+      particles.push({
+        mode: "orbit",
+        char: ch,
+        angle: baseAngle + idx * 0.08,
+        radius: baseRadius + idx * 0.04,
+        radialSpeed: 0.24 + Math.random() * 0.14,
+        tiltScale: 0.32 + (Math.random() - 0.5) * 0.12
+      });
+    });
+
+    if (particles.length > 260) {
+      particles.splice(0, particles.length - 260);
+    }
+  }
+
+  function spawnBurst(nx, ny) {
+    const count = 5 + Math.floor(Math.random() * 5);
+    let str = "";
+    for (let i = 0; i < count; i++) {
+      str += GLITCH[Math.floor(Math.random() * GLITCH.length)];
+    }
+    spawnOrbitalText(str, nx, ny);
+  }
+
+  // Detach a single garbled glyph from the bottom of HOLLOW and pull it into the black hole
+  function shedTitleEmber() {
+    if (!state.titleBottomCells.length || particles.length > 240) return;
+    const pick =
+      state.titleBottomCells[Math.floor(Math.random() * state.titleBottomCells.length)];
+    const px = state.gridOriginX + (pick.col + 0.5) * state.cellW;
+    const py = state.gridOriginY + (pick.row + 0.5) * state.cellH;
+
+    particles.push({
+      mode: "fall",
+      char: GLITCH[Math.floor(Math.random() * GLITCH.length)],
+      x: px,
+      y: py,
+      vx: (Math.random() - 0.5) * 18,
+      vy: 14 + Math.random() * 16,
+      life: 0
+    });
+  }
+
+  // =========================================================================
+  // Resize & Grid Setup
+  // =========================================================================
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    state.viewW = Math.max(320, Math.floor(rect.width));
+    state.viewH = Math.max(420, Math.floor(rect.height));
+
+    canvas.width = Math.floor(state.viewW * state.dpr);
+    canvas.height = Math.floor(state.viewH * state.dpr);
+    ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+
+    const isCompact = state.viewW < 760;
+    state.cellW = isCompact ? 7.8 : 9.2;
+    state.cellH = isCompact ? 11.4 : 13.0;
+    state.fontSize = isCompact ? 9.0 : 10.6;
+
+    state.cols = Math.max(38, Math.floor(state.viewW / state.cellW));
+    state.rows = Math.max(30, Math.floor(state.viewH / state.cellH));
+    state.gridOriginX = (state.viewW - state.cols * state.cellW) * 0.5;
+    state.gridOriginY = (state.viewH - state.rows * state.cellH) * 0.5;
+
+    buildTitleMask();
+  }
+
+  // =========================================================================
+  // Main Pure-Character Frame Renderer
+  // =========================================================================
+  const DISK_ROLL = -0.15;
+  const COS_ROLL = Math.cos(DISK_ROLL);
+  const SIN_ROLL = Math.sin(DISK_ROLL);
+  const SPIN = 0.92;
+  const ENTROPY = 0.78;
+
+  function render(dt) {
+    const {
+      cols,
+      rows,
+      cellW,
+      cellH,
+      viewW,
+      viewH,
+      gridOriginX,
+      gridOriginY,
+      titleMask
+    } = state;
+
+    // Smooth cursor parallax
+    state.pointer.x += (state.pointer.targetX - state.pointer.x) * Math.min(1, dt * 5);
+    state.pointer.y += (state.pointer.targetY - state.pointer.y) * Math.min(1, dt * 5);
+    state.flareEnergy = Math.max(0, state.flareEnergy - dt * 1.4);
+
+    // Abyssal void clear
+    ctx.fillStyle = "#030304";
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // Black hole center sits cleanly below HOLLOW so both command the frame
+    const offsetX = (state.pointer.x - 0.5) * 26;
+    const offsetY = (state.pointer.y - 0.56) * 18;
+    const cx = viewW * 0.5 - offsetX;
+    const cy = viewH * 0.58 - offsetY;
+    const horizonPx = Math.min(viewW * 0.145, viewH * 0.168);
+
+    // Subtle warm blackbody halo in the void behind the accretion plane
+    const glow = ctx.createRadialGradient(cx, cy, horizonPx * 0.85, cx, cy, horizonPx * 4.5);
+    glow.addColorStop(0, "rgba(226, 145, 68, 0.11)");
+    glow.addColorStop(0.34, "rgba(143, 62, 36, 0.055)");
+    glow.addColorStop(1, "rgba(3, 3, 4, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const baseFont = `${state.fontSize}px "JetBrains Mono", "SFMono-Regular", Consolas, monospace`;
+    const boldFont = `600 ${state.fontSize}px "JetBrains Mono", "SFMono-Regular", Consolas, monospace`;
+    const wideFont = `${Math.max(7.8, state.fontSize * 0.82)}px "JetBrains Mono", "Noto Sans Mono CJK SC", monospace`;
+    const wideBoldFont = `600 ${Math.max(7.8, state.fontSize * 0.84)}px "JetBrains Mono", "Noto Sans Mono CJK SC", monospace`;
+
+    const t = state.time;
+    const tickQuant = Math.floor(t * 14);
+    const titleQuant = Math.floor(t * 8.5);
+    const ptrPxX = state.pointer.x * viewW;
+    const ptrPxY = state.pointer.y * viewH;
+    const ptrNx = (ptrPxX - cx) / horizonPx;
+    const ptrNy = (ptrPxY - cy) / horizonPx;
+
+    // 1. Background Einstein-Lensed Garbled Starfield
+    ctx.font = baseFont;
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const sx = s.x + (state.pointer.x - 0.5) * 0.45;
+      const sy = s.y + (state.pointer.y - 0.56) * 0.32;
+      const rTrue = Math.hypot(sx, sy);
+      if (rTrue < 0.32) continue;
+
+      const rDeflected = rTrue + 0.72 / (rTrue + 0.34);
+      const scale = rDeflected / rTrue;
+      const px = cx + sx * scale * horizonPx;
+      const py = cy + sy * scale * horizonPx;
+
+      const col = Math.floor((px - gridOriginX) / cellW);
+      const row = Math.floor((py - gridOriginY) / cellH);
+      if (col < 0 || col >= cols || row < 0 || row >= rows) continue;
+      if (titleMask && titleMask[row * cols + col] === 2) continue;
+
+      const twinkle = 0.5 + 0.5 * Math.sin(t * s.speed + s.twinkleOffset);
+      const ch = VOID_DUST[(s.glyphIdx + (twinkle > 0.92 ? 1 : 0)) % VOID_DUST.length];
+      ctx.fillStyle = `rgba(182, 174, 162, ${(s.brightness * twinkle * 0.52).toFixed(2)})`;
+      ctx.fillText(ch, gridOriginX + (col + 0.5) * cellW, gridOriginY + (row + 0.5) * cellH);
+    }
+
+    // 2. Unified Character Matrix Pass: Deep-Space Micro-Noise + HOLLOW + Relativistic Black Hole
+    const rampLen = RAMP.length;
 
     for (let row = 0; row < rows; row++) {
       const py = gridOriginY + (row + 0.5) * cellH;
       const ny = (py - cy) / horizonPx;
+      const rowOffset = row * cols;
 
       for (let col = 0; col < cols; col++) {
         const px = gridOriginX + (col + 0.5) * cellW;
         const nx = (px - cx) / horizonPx;
 
-        const r = Math.hypot(nx, ny);
-        if (r > 5.4) continue;
+        // ---- Check Monumental Character-Built "HOLLOW" Mask First ----
+        const maskVal = titleMask ? titleMask[rowOffset + col] : 0;
+        if (maskVal === 2) {
+          const dPtrPx = Math.hypot(px - ptrPxX, py - ptrPxY);
+          const hoverTurbulence = state.pointer.active && dPtrPx < 95 ? 1 - dPtrPx / 95 : 0;
+          const wave = Math.sin(col * 0.24 - t * 2.6 + row * 0.35);
+          const cellSeed = hash2D(col, row, titleQuant + (hoverTurbulence > 0.2 ? tickQuant : 0));
 
-        // Rotate into tilted disk coordinate frame
-        const u = nx * COS_ROLL - ny * SIN_ROLL;
-        const v = nx * SIN_ROLL + ny * COS_ROLL;
-
-        // Pointer spacetime ripple disturbance
-        const dPtr = Math.hypot(nx - ptrNx, ny - ptrNy);
-        const ripple = state.pointer.active && dPtr < 1.35 ? (1.35 - dPtr) * 0.24 : 0;
-
-        // ---- A. Direct Inclined Accretion Disk ----
-        const diskTilt = 0.235;
-        const vDisk = v / diskTilt;
-        const rd = Math.hypot(u, vDisk);
-
-        let diskIntensity = 0;
-        const isFrontDisk = v >= -0.05; // Lower/front half passes in front of shadow
-
-        if (rd >= 1.06 && rd <= 4.65) {
-          // Only render behind-horizon direct disk if outside the shadow
-          if (isFrontDisk || r > 0.99) {
-            const omega = (1.35 * spin) / Math.pow(rd, 1.25);
-            const theta = Math.atan2(vDisk, u) - t * omega + 2.35 * Math.log(rd);
-
-            const filamentA = 0.55 + 0.45 * Math.sin(theta * 3.0 - rd * 3.2 + t * 0.4);
-            const filamentB = 0.55 + 0.45 * Math.cos(theta * 5.0 + rd * 4.8 - t * 0.65);
-            const filaments = filamentA * 0.62 + filamentB * 0.38;
-
-            const innerFade = Math.min(1, (rd - 1.06) / 0.28);
-            const outerFade = Math.pow(Math.max(0, 1 - (rd - 1.15) / 3.5), 1.65);
-            const verticalThickness = Math.exp(-Math.pow(v / (0.28 + rd * 0.045), 2));
-
-            diskIntensity = innerFade * outerFade * (0.42 + 0.72 * filaments) * (0.55 + 0.45 * verticalThickness);
-          }
-        }
-
-        // ---- B. Gravitationally Lensed Upper & Lower Arch (Back of disk bent around photon sphere) ----
-        let haloIntensity = 0;
-        if (r >= 0.96 && r <= 2.45) {
-          // Upper arch (v < 0) is wider & brighter; lower arch (v > 0) is thinner secondary image
-          const isUpper = v < 0;
-          const archWidth = isUpper ? 0.85 : 0.46;
-          const archPeak = isUpper ? 1.13 : 1.08;
-          const radialProfile = Math.exp(-Math.pow((r - archPeak) / archWidth, 2));
-
-          // Smooth angular blend so the arch flows seamlessly from disk edges
-          const angle = Math.atan2(v, u);
-          const archSwirl =
-            0.55 +
-            0.45 * Math.sin(angle * 4.0 + r * 7.5 - t * spin * 1.45) *
-              Math.cos(angle * 2.0 - r * 5.0 + t * spin * 0.8);
-
-          const verticalBias = isUpper ? 0.92 : 0.56;
-          const seamFade = Math.min(1, Math.abs(v) / 0.26 + 0.25);
-          haloIntensity = radialProfile * archSwirl * verticalBias * seamFade * 0.82;
-        }
-
-        // ---- C. Razor-Sharp Photon Ring ----
-        let photonRing = 0;
-        if (r >= 0.92 && r <= 1.28) {
-          const ringDist = Math.abs(r - 1.025);
-          photonRing = Math.exp(-Math.pow(ringDist / 0.075, 2)) * (0.98 + flare * 0.48);
-        }
-
-        // Combine intensities; inside Event Horizon shadow (r < 0.96), only front disk crosses in front
-        let totalIntensity = 0;
-        if (r < 0.96) {
-          // Front accretion band slicing across the dark event horizon
-          if (isFrontDisk && diskIntensity > 0.14) {
-            totalIntensity = diskIntensity * 1.05;
+          // Choose dense garbled characters inside HOLLOW strokes
+          let ch;
+          if (hoverTurbulence > 0.25 || cellSeed > 0.86) {
+            ch = GLITCH[Math.floor(hash2D(row * 5, col * 3, tickQuant) * GLITCH.length)];
           } else {
-            // Subtle Hawking virtual-particle whisper right near inner rim
-            if (r > 0.78 && hash2D(col, row, tickQuant) > 0.992 - entropy * 0.008) {
-              const hChar = glitchPool[Math.floor(hash2D(row, col, tickQuant) * glitchPool.length)];
-              charGrid[row][col] = hChar;
-              ctx.fillStyle = "rgba(135, 122, 108, 0.22)";
+            const idx = Math.floor(hash2D(col * 1.7, row * 2.3, Math.floor(t * 4.5)) * TITLE_CORE.length);
+            ch = TITLE_CORE[idx];
+          }
+
+          // Subtle incandescent shimmer across the word HOLLOW
+          if (hoverTurbulence > 0.35 || (wave > 0.86 && cellSeed > 0.6)) {
+            ctx.fillStyle = "rgba(235, 165, 92, 0.96)";
+          } else {
+            const lum = 0.86 + 0.14 * wave;
+            ctx.fillStyle = `rgba(242, 236, 226, ${lum.toFixed(2)})`;
+          }
+          ctx.font = isWideChar(ch) ? wideBoldFont : boldFont;
+          ctx.fillText(ch, px, py);
+          continue;
+        }
+
+        // ---- Relativistic Black Hole Field ----
+        const r = Math.hypot(nx, ny);
+        let drawnBlackHole = false;
+
+        if (r <= 5.6) {
+          const u = nx * COS_ROLL - ny * SIN_ROLL;
+          const v = nx * SIN_ROLL + ny * COS_ROLL;
+
+          const dPtr = Math.hypot(nx - ptrNx, ny - ptrNy);
+          const ripple = state.pointer.active && dPtr < 1.35 ? (1.35 - dPtr) * 0.24 : 0;
+
+          // A. Direct Inclined Accretion Disk + Front Equatorial Belt Crossing the Horizon
+          const diskTilt = 0.235;
+          const vDisk = v / diskTilt;
+          const rd = Math.hypot(u, vDisk);
+
+          let diskIntensity = 0;
+          const isFrontDisk = v >= -0.08;
+
+          if (rd >= 1.02 && rd <= 4.85) {
+            if (isFrontDisk || r > 0.99) {
+              const omega = (1.35 * SPIN) / Math.pow(rd, 1.24);
+              const theta = Math.atan2(vDisk, u) - t * omega + 2.4 * Math.log(rd);
+
+              const filamentA = 0.55 + 0.45 * Math.sin(theta * 3.0 - rd * 3.3 + t * 0.42);
+              const filamentB = 0.55 + 0.45 * Math.cos(theta * 5.0 + rd * 4.9 - t * 0.68);
+              const filaments = filamentA * 0.62 + filamentB * 0.38;
+
+              const innerFade = Math.min(1, (rd - 1.02) / 0.24);
+              const outerFade = Math.pow(Math.max(0, 1 - (rd - 1.1) / 3.75), 1.52);
+              const verticalThickness = Math.exp(-Math.pow(v / (0.29 + rd * 0.044), 2));
+
+              diskIntensity =
+                innerFade * outerFade * (0.48 + 0.72 * filaments) * (0.58 + 0.42 * verticalThickness);
+            }
+          }
+
+          // Front equatorial ribbon sweeping directly across the black hole's face (Gargantua belt)
+          let frontBelt = 0;
+          if (r < 1.04 && Math.abs(u) < 1.06) {
+            const beltOffset = v - 0.14;
+            const beltProfile = Math.exp(-Math.pow(beltOffset / 0.155, 2));
+            const beltWave = 0.68 + 0.32 * Math.sin(u * 5.2 - t * SPIN * 2.3 + v * 6.0);
+            frontBelt = beltProfile * beltWave * 0.96;
+          }
+
+          // B. Gravitationally Lensed Upper & Lower Gargantua Halo Arcs
+          let haloIntensity = 0;
+          if (r >= 0.96 && r <= 2.55) {
+            const isUpper = v < 0;
+            const archWidth = isUpper ? 0.86 : 0.48;
+            const archPeak = isUpper ? 1.14 : 1.08;
+            const radialProfile = Math.exp(-Math.pow((r - archPeak) / archWidth, 2));
+
+            const angle = Math.atan2(v, u);
+            const archSwirl =
+              0.56 +
+              0.44 *
+                Math.sin(angle * 4.0 + r * 7.6 - t * SPIN * 1.48) *
+                Math.cos(angle * 2.0 - r * 5.2 + t * SPIN * 0.82);
+
+            const verticalBias = isUpper ? 1.04 : 0.66;
+            const seamFade = Math.min(1, Math.abs(v) / 0.24 + 0.28);
+            haloIntensity = radialProfile * archSwirl * verticalBias * seamFade * 0.92;
+          }
+
+          // C. Razor-Sharp Photon Ring
+          let photonRing = 0;
+          if (r >= 0.92 && r <= 1.28) {
+            const ringDist = Math.abs(r - 1.025);
+            photonRing = Math.exp(-Math.pow(ringDist / 0.072, 2)) * (1.06 + state.flareEnergy * 0.45);
+          }
+
+          let totalIntensity = 0;
+          if (r < 0.96) {
+            const frontSignal = Math.max(isFrontDisk ? diskIntensity * 1.08 : 0, frontBelt);
+            if (frontSignal > 0.16) {
+              totalIntensity = frontSignal;
+            } else if (r > 0.78 && hash2D(col, row, tickQuant) > 0.988) {
+              const hChar = GLITCH[Math.floor(hash2D(row, col, tickQuant) * GLITCH.length)];
+              ctx.fillStyle = "rgba(130, 118, 104, 0.22)";
               ctx.font = isWideChar(hChar) ? wideFont : baseFont;
               ctx.fillText(hChar, px, py);
+              drawnBlackHole = true;
+            } else {
+              drawnBlackHole = true; // Pure hollow core inside event horizon
             }
+          } else {
+            totalIntensity = Math.max(diskIntensity * 1.14, haloIntensity, frontBelt) + photonRing * 0.92;
+          }
+
+          if (!drawnBlackHole && totalIntensity > 0) {
+            const doppler = -u / (r + 0.55);
+            totalIntensity *= 1.0 + doppler * 0.28;
+            totalIntensity += ripple * 0.32;
+
+            if (totalIntensity >= 0.088) {
+              const noise = hash2D(col, row, tickQuant);
+              const jitter = (noise - 0.5) * ENTROPY * 0.34;
+              const clamped = Math.min(1, Math.max(0, totalIntensity * 0.85 + jitter));
+
+              let ch;
+              if (noise > 1 - ENTROPY * 0.2 && totalIntensity > 0.26) {
+                ch = GLITCH[Math.floor(hash2D(row * 3, col * 7, tickQuant) * GLITCH.length)];
+              } else {
+                const idx = Math.min(rampLen - 1, Math.max(0, Math.floor(clamped * rampLen)));
+                ch = RAMP[idx];
+              }
+
+              ctx.fillStyle = getBlackbodyColor(totalIntensity, doppler);
+              ctx.font = isWideChar(ch) ? wideFont : baseFont;
+              ctx.fillText(ch, px, py);
+              drawnBlackHole = true;
+            }
+          }
+        }
+
+        // ---- Subtle Corrupted Static Aura Around HOLLOW Letters ----
+        if (!drawnBlackHole && maskVal === 1) {
+          const auraNoise = hash2D(col * 3.1, row * 2.7, titleQuant);
+          if (auraNoise > 0.58) {
+            const aChar = TITLE_AURA[Math.floor(auraNoise * 100) % TITLE_AURA.length];
+            ctx.fillStyle = "rgba(186, 174, 158, 0.24)";
+            ctx.font = baseFont;
+            ctx.fillText(aChar, px, py);
             continue;
           }
-        } else {
-          totalIntensity = Math.max(diskIntensity * 1.08, haloIntensity) + photonRing * 0.88;
         }
 
-        // Relativistic Doppler Beaming (approaching left side brighter/hotter, receding right side redshifted)
-        const doppler = -u / (r + 0.55);
-        totalIntensity *= 1.0 + doppler * 0.36;
-        totalIntensity += ripple * 0.32;
-
-        if (totalIntensity < 0.095) continue;
-
-        // Map local brightness + stochastic entropy jitter -> garbled character glyph
-        const noise = hash2D(col, row, tickQuant);
-        const jitter = (noise - 0.5) * entropy * 0.34;
-        const clamped = Math.min(1, Math.max(0, totalIntensity * 0.84 + jitter));
-
-        let ch;
-        if (noise > 1 - entropy * 0.16 && totalIntensity > 0.28) {
-          // Inject raw encoding-corruption glitch characters along high-energy gradients
-          ch = glitchPool[Math.floor(hash2D(row * 3, col * 7, tickQuant) * glitchPool.length)];
-        } else {
-          const idx = Math.min(rampLen - 1, Math.max(0, Math.floor(clamped * rampLen)));
-          ch = ramp[idx];
+        // ---- Sparse Whispering Deep-Space Garbled Grid Texture ----
+        if (!drawnBlackHole && r > 1.2) {
+          const bgNoise = hash2D(col * 1.9, row * 4.3, Math.floor(t * 2.2));
+          if (bgNoise > 0.992) {
+            const dChar = VOID_DUST[Math.floor(bgNoise * 1000) % VOID_DUST.length];
+            ctx.fillStyle = "rgba(110, 102, 92, 0.2)";
+            ctx.font = baseFont;
+            ctx.fillText(dChar, px, py);
+          }
         }
-
-        charGrid[row][col] = ch;
-        ctx.fillStyle = getBlackbodyColor(totalIntensity, doppler);
-        ctx.font = isWideChar(ch) ? wideFont : baseFont;
-        ctx.fillText(ch, px, py);
       }
     }
 
-    // 3. Infalling User Text Particles Spiraling into the Singularity
-    for (let i = infallingParticles.length - 1; i >= 0; i--) {
-      const p = infallingParticles[i];
+    // 3. Infalling Garbled Character Particles (From HOLLOW, Clicks, and Keystrokes)
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
 
-      if (!state.frozen) {
-        const angularVel = (1.75 * spin) / Math.pow(Math.max(0.7, p.radius), 1.38);
-        p.angle -= angularVel * dt;
-        const pull = p.radialSpeed * (1 + 1.85 / Math.max(0.45, p.radius * p.radius));
-        p.radius -= pull * dt;
-        p.age += dt;
-      }
+      if (p.mode === "fall") {
+        // Pulled from HOLLOW down toward the accretion disk, then captured into orbit
+        const dx = cx - p.x;
+        const dy = cy - p.y;
+        const distPx = Math.hypot(dx, dy);
 
-      // Crossing the Event Horizon -> consumed!
-      if (p.radius <= 0.94) {
-        state.consumedBytes += p.bytes;
-        state.flareEnergy = Math.min(1.2, state.flareEnergy + 0.14);
-        telemetryConsumed.textContent = `${state.consumedBytes.toLocaleString()} BYTES`;
-        if (Math.random() < 0.32) sound.pulseHorizon();
-        infallingParticles.splice(i, 1);
-        continue;
-      }
-
-      // Compute progressive mojibake decay as particle nears event horizon
-      const proximity = Math.min(1, Math.max(0, (2.6 - p.radius) / 1.65));
-      if (!state.frozen && proximity > 0.15 && Math.random() < proximity * 0.25) {
-        if (proximity > 0.78) {
-          p.char = Math.random() < 0.55 ? "\uFFFD" : glitchPool[Math.floor(Math.random() * glitchPool.length)];
+        if (distPx < horizonPx * 2.35) {
+          // Capture into relativistic spiral orbit
+          const nx = (p.x - cx) / horizonPx;
+          const ny = (p.y - cy) / horizonPx;
+          p.mode = "orbit";
+          p.angle = Math.atan2(ny, nx);
+          p.radius = Math.max(1.25, Math.hypot(nx, ny));
+          p.radialSpeed = 0.28 + Math.random() * 0.12;
+          p.tiltScale = 0.42;
         } else {
-          p.char = glitchPool[Math.floor(Math.random() * glitchPool.length)];
+          const accel = 95 / Math.max(80, distPx);
+          p.vx += (dx / distPx) * accel * dt * 60;
+          p.vy += (dy / distPx) * accel * dt * 60;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life += dt;
+          if (Math.random() < 0.08) {
+            p.char = GLITCH[Math.floor(Math.random() * GLITCH.length)];
+          }
+          if (p.life > 8) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          const col = Math.floor((p.x - gridOriginX) / cellW);
+          const row = Math.floor((p.y - gridOriginY) / cellH);
+          if (col >= 0 && col < cols && row >= 0 && row < rows) {
+            ctx.fillStyle = "rgba(226, 170, 108, 0.72)";
+            ctx.font = isWideChar(p.char) ? wideFont : baseFont;
+            ctx.fillText(p.char, gridOriginX + (col + 0.5) * cellW, gridOriginY + (row + 0.5) * cellH);
+          }
+          continue;
         }
       }
 
-      // Project orbital position onto tilted accretion plane
+      // Orbital geodesic spiraling inward
+      const angularVel = (1.8 * SPIN) / Math.pow(Math.max(0.7, p.radius), 1.38);
+      p.angle -= angularVel * dt;
+      const pull = p.radialSpeed * (1 + 1.85 / Math.max(0.45, p.radius * p.radius));
+      p.radius -= pull * dt;
+
+      if (p.radius <= 0.94) {
+        state.flareEnergy = Math.min(1.15, state.flareEnergy + 0.12);
+        particles.splice(i, 1);
+        continue;
+      }
+
+      const proximity = Math.min(1, Math.max(0, (2.6 - p.radius) / 1.65));
+      if (proximity > 0.15 && Math.random() < proximity * 0.24) {
+        p.char =
+          proximity > 0.78 && Math.random() < 0.5
+            ? "\uFFFD"
+            : GLITCH[Math.floor(Math.random() * GLITCH.length)];
+      }
+
       const localU = Math.cos(p.angle) * p.radius;
       const localV = Math.sin(p.angle) * p.radius * p.tiltScale;
       const wx = localU * COS_ROLL + localV * SIN_ROLL;
@@ -671,328 +680,63 @@
 
       const px = cx + wx * horizonPx;
       const py = cy + wy * horizonPx;
-
       const col = Math.floor((px - gridOriginX) / cellW);
       const row = Math.floor((py - gridOriginY) / cellH);
 
       if (col >= 0 && col < cols && row >= 0 && row < rows) {
-        charGrid[row][col] = p.char;
-        const glowColor =
+        ctx.fillStyle =
           proximity > 0.65
-            ? "rgba(252, 236, 206, 0.98)"
+            ? "rgba(252, 236, 206, 0.96)"
             : proximity > 0.3
-            ? "rgba(235, 165, 92, 0.95)"
-            : "rgba(242, 238, 230, 0.95)";
-        ctx.fillStyle = glowColor;
+            ? "rgba(235, 165, 92, 0.92)"
+            : "rgba(240, 234, 224, 0.9)";
         ctx.font = isWideChar(p.char) ? wideFont : baseFont;
         ctx.fillText(p.char, gridOriginX + (col + 0.5) * cellW, gridOriginY + (row + 0.5) * cellH);
       }
     }
-
-    state.lastFrameGrid = charGrid;
   }
 
   // =========================================================================
   // Animation Loop
   // =========================================================================
   let lastTs = performance.now();
-  let pressInjectAccum = 0;
+  let pressAccum = 0;
+  let shedAccum = 0;
 
   function tick(now) {
     const dt = Math.min(0.05, (now - lastTs) / 1000);
     lastTs = now;
 
-    if (!state.frozen) {
-      const motionScale = state.reducedMotion ? 0.22 : 1.0;
-      state.time += dt * motionScale;
+    const motionScale = state.reducedMotion ? 0.2 : 1.0;
+    state.time += dt * motionScale;
 
-      if (state.pointer.pressing) {
-        pressInjectAccum += dt;
-        if (pressInjectAccum > 0.085) {
-          pressInjectAccum = 0;
-          const minDim = Math.min(viewW, viewH);
-          const horizonPx = minDim * 0.155 * state.mass;
-          const nx = (state.pointer.targetX * viewW - viewW * 0.5) / horizonPx;
-          const ny = (state.pointer.targetY * viewH - viewH * 0.47) / horizonPx;
-          spawnAmbientMatterBurst(nx, ny);
-        }
+    // Periodic stray garbled character peeling off HOLLOW toward the black hole
+    shedAccum += dt * motionScale;
+    if (shedAccum > 0.32) {
+      shedAccum = 0;
+      shedTitleEmber();
+    }
+
+    if (state.pointer.pressing) {
+      pressAccum += dt;
+      if (pressAccum > 0.08) {
+        pressAccum = 0;
+        const horizonPx = Math.min(state.viewW * 0.145, state.viewH * 0.168);
+        const nx = (state.pointer.targetX * state.viewW - state.viewW * 0.5) / horizonPx;
+        const ny = (state.pointer.targetY * state.viewH - state.viewH * 0.58) / horizonPx;
+        spawnBurst(nx, ny);
       }
     }
 
-    renderFrame(dt);
+    render(dt);
     requestAnimationFrame(tick);
   }
 
   // =========================================================================
-  // Typographic Scramble Effect (Hero Title & Live Echo)
+  // Silent Direct Interactions (No UI Chrome)
   // =========================================================================
-  function scrambleElementText(el, finalText, durationMs = 780) {
-    const pool = CHARSETS[state.charset].glitch;
-    const start = performance.now();
-    const chars = Array.from(finalText);
+  window.addEventListener("resize", resize);
 
-    function step(now) {
-      const progress = Math.min(1, (now - start) / durationMs);
-      const lockedCount = Math.floor(progress * chars.length);
-      let out = "";
-      for (let i = 0; i < chars.length; i++) {
-        if (i < lockedCount || chars[i] === " ") {
-          out += chars[i];
-        } else {
-          out += pool[Math.floor(Math.random() * pool.length)];
-        }
-      }
-      el.textContent = out;
-      if (progress < 1) {
-        requestAnimationFrame(step);
-      } else {
-        el.textContent = finalText;
-      }
-    }
-    requestAnimationFrame(step);
-  }
-
-  const ECHO_PHRASES = [
-    "事件视界已捕获光锥 · 锟斤拷烫烫烫",
-    "CHARSET OVERFLOW :: UTF-8 -> ∅",
-    "引力透镜扭曲中 · Ã©â€”ØÆ",
-    "无信号逃逸 · 0x00000000",
-    "霍金辐射微弱残响 · ░▒▓█"
-  ];
-  let echoIndex = 0;
-
-  function cycleHeroEcho() {
-    if (state.frozen) return;
-    echoIndex = (echoIndex + 1) % ECHO_PHRASES.length;
-    scrambleElementText(heroGlyphEcho, `[ ${ECHO_PHRASES[echoIndex]} ]`, 560);
-  }
-
-  // =========================================================================
-  // Section 2: Horizon Mojibake Encoder Lab
-  // =========================================================================
-  let labSeed = 17;
-
-  function corruptTextByEntropy(source, levelPct, seed) {
-    const ratio = levelPct / 100;
-    const chars = Array.from(source);
-    let out = "";
-
-    for (let i = 0; i < chars.length; i++) {
-      const ch = chars[i];
-      if (ch === "\n") {
-        out += "\n";
-        continue;
-      }
-
-      // Deterministic pseudo-random per character position + seed
-      const r = hash2D(i + 1.3, seed * 7.1, 3.7);
-      const r2 = hash2D(i * 2.9, seed * 13.7, 9.1);
-
-      if (ch === " ") {
-        out += ratio > 0.72 && r < (ratio - 0.65) * 0.8 ? "░" : " ";
-        continue;
-      }
-
-      if (ratio < 0.05) {
-        out += ch;
-        continue;
-      }
-
-      if (r < ratio * 0.94) {
-        if (ratio > 0.84 && r2 < (ratio - 0.75) * 2.4) {
-          // Near singularity: collapse into replacement symbol or empty void
-          out += r2 < 0.14 ? "∅" : r2 < 0.36 ? "\uFFFD" : "·";
-        } else if (ratio > 0.56 && r2 < 0.42) {
-          // Tidal spaghettification: stretch with block/shade glyphs + mojibake
-          const token = MOJIBAKE_TOKENS[Math.floor(r2 * 100) % MOJIBAKE_TOKENS.length];
-          out += token;
-        } else {
-          // Encoding drift: swap single glyph with garbled counterpart
-          const pool = CHARSETS[state.charset].glitch;
-          out += pool[Math.floor(r2 * 1000) % pool.length];
-        }
-      } else {
-        out += ch;
-      }
-    }
-
-    return out;
-  }
-
-  function updateEntropyLab() {
-    const source = labInput.value || "";
-    const pct = Number(labDistanceSlider.value);
-    const radiusRs = (10 - (pct / 100) * 9).toFixed(2);
-
-    let phaseLabel = "逃逸层 · 完好";
-    if (pct >= 82) phaseLabel = "事件视界 · 绝对空洞";
-    else if (pct >= 55) phaseLabel = "潮汐面 · 字符拉丝";
-    else if (pct >= 24) phaseLabel = "光子球 · 编码错位";
-
-    labDistanceOutput.textContent = `${radiusRs} R_s · ${phaseLabel}`;
-    labSourceBytes.textContent = `${utf8ByteLength(source)} BYTES`;
-    labCorruptionRate.textContent = `熵率 ${pct}%`;
-    labOutput.textContent = corruptTextByEntropy(source, pct, labSeed);
-  }
-
-  // =========================================================================
-  // Section 3: Consumed Transmissions / Hawking Radiation Log
-  // =========================================================================
-  const consumedEntries = [
-    {
-      time: "00:00:01",
-      original: "我们曾试图用 UTF-8 记录星辰的坐标。",
-      corrupted: ""
-    },
-    {
-      time: "00:00:14",
-      original: "LIGHT CANNOT ESCAPE THE HOLLOW HORIZON",
-      corrupted: ""
-    },
-    {
-      time: "00:00:42",
-      original: "如果记忆也会发生红移，最后剩下的是什么？",
-      corrupted: ""
-    }
-  ];
-
-  function refreshConsumedLog() {
-    consumedLogList.innerHTML = "";
-    consumedEntries.forEach((entry, index) => {
-      if (!entry.corrupted) {
-        entry.corrupted = corruptTextByEntropy(entry.original, 66, index + 31);
-      }
-
-      const li = document.createElement("li");
-      li.className = "log-item";
-
-      const timeEl = document.createElement("span");
-      timeEl.className = "log-time";
-      timeEl.textContent = entry.time;
-
-      const origEl = document.createElement("span");
-      origEl.className = "log-original";
-      origEl.textContent = entry.original;
-
-      const corrEl = document.createElement("span");
-      corrEl.className = "log-corrupted";
-      corrEl.textContent = entry.corrupted;
-
-      const recastBtn = document.createElement("button");
-      recastBtn.type = "button";
-      recastBtn.className = "log-recast";
-      recastBtn.textContent = "重新抛入轨道";
-      recastBtn.addEventListener("click", () => {
-        spawnTextIntoOrbit(entry.original);
-        document.getElementById("singularity").scrollIntoView({ behavior: "smooth" });
-        showToast("已重新发射至黑洞吸积盘");
-      });
-
-      li.append(timeEl, origEl, corrEl, recastBtn);
-      consumedLogList.appendChild(li);
-    });
-  }
-
-  function recordConsumedPhrase(text) {
-    const clean = text.trim();
-    if (!clean) return;
-    consumedEntries.unshift({
-      time: formatTimeStamp(),
-      original: clean,
-      corrupted: corruptTextByEntropy(clean, 68, Math.floor(Math.random() * 999))
-    });
-    if (consumedEntries.length > 10) {
-      consumedEntries.pop();
-    }
-    refreshConsumedLog();
-  }
-
-  // Subtle Hawking evaporation flicker on logged fragments
-  function flickerHawkingLog() {
-    if (state.frozen || consumedEntries.length === 0) return;
-    const idx = Math.floor(Math.random() * consumedEntries.length);
-    const entry = consumedEntries[idx];
-    const chars = Array.from(entry.corrupted);
-    if (chars.length === 0) return;
-    const pos = Math.floor(Math.random() * chars.length);
-    const pool = CHARSETS[state.charset].glitch;
-    chars[pos] = pool[Math.floor(Math.random() * pool.length)];
-    entry.corrupted = chars.join("");
-
-    const item = consumedLogList.children[idx];
-    if (item) {
-      const corrEl = item.querySelector(".log-corrupted");
-      if (corrEl) corrEl.textContent = entry.corrupted;
-    }
-  }
-
-  // =========================================================================
-  // Live Plain-Text Frame Snapshot Modal
-  // =========================================================================
-  function openSnapshotModal() {
-    if (!state.lastFrameGrid.length) return;
-    const lines = state.lastFrameGrid.map((row) => row.join(""));
-    snapshotPre.textContent = lines.join("\n");
-    snapshotModal.hidden = false;
-    snapshotCopyBtn.focus();
-  }
-
-  function closeSnapshotModal() {
-    snapshotModal.hidden = true;
-  }
-
-  async function copyTextToClipboard(text, successMsg) {
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-      }
-      showToast(successMsg);
-    } catch {
-      showToast("复制失败，请手动选中文本复制");
-    }
-  }
-
-  // =========================================================================
-  // Switch Charset Mode
-  // =========================================================================
-  function setCharset(mode) {
-    if (!CHARSETS[mode]) return;
-    state.charset = mode;
-    const info = CHARSETS[mode];
-    telemetryCharset.textContent = info.label;
-    headerEncodingBadge.textContent = info.badge;
-
-    charsetButtons.forEach((btn) => {
-      btn.classList.toggle("is-active", btn.dataset.charset === mode);
-    });
-
-    scrambleElementText(heroTitle, "HOLLOW", 460);
-    updateEntropyLab();
-  }
-
-  // =========================================================================
-  // Event Listeners
-  // =========================================================================
-  const topHeaderEl = document.querySelector(".top-header");
-  function updateHeaderScrollState() {
-    if (!topHeaderEl) return;
-    topHeaderEl.classList.toggle("is-scrolled", window.scrollY > 36);
-  }
-  window.addEventListener("scroll", updateHeaderScrollState, { passive: true });
-  updateHeaderScrollState();
-
-  window.addEventListener("resize", resizeCanvas);
-
-  // Canvas pointer tracking & matter injection
   canvas.addEventListener("pointermove", (e) => {
     const rect = canvas.getBoundingClientRect();
     state.pointer.targetX = (e.clientX - rect.left) / rect.width;
@@ -1004,7 +748,7 @@
     state.pointer.active = false;
     state.pointer.pressing = false;
     state.pointer.targetX = 0.5;
-    state.pointer.targetY = 0.48;
+    state.pointer.targetY = 0.56;
   });
 
   canvas.addEventListener("pointerdown", (e) => {
@@ -1014,156 +758,28 @@
     state.pointer.active = true;
     state.pointer.pressing = true;
 
-    const minDim = Math.min(viewW, viewH);
-    const horizonPx = minDim * 0.155 * state.mass;
-    const nx = (e.clientX - rect.left - viewW * 0.5) / horizonPx;
-    const ny = (e.clientY - rect.top - viewH * 0.47) / horizonPx;
-    spawnAmbientMatterBurst(nx, ny);
+    const horizonPx = Math.min(state.viewW * 0.145, state.viewH * 0.168);
+    const nx = (e.clientX - rect.left - state.viewW * 0.5) / horizonPx;
+    const ny = (e.clientY - rect.top - state.viewH * 0.58) / horizonPx;
+    spawnBurst(nx, ny);
   });
 
   window.addEventListener("pointerup", () => {
     state.pointer.pressing = false;
   });
 
-  // Feed text form
-  feedForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const val = feedInput.value.trim();
-    if (!val) {
-      spawnTextIntoOrbit("HOLLOW·锟斤拷烫烫烫");
-      showToast("已向奇点注入默认乱码流");
-      return;
-    }
-    spawnTextIntoOrbit(val);
-    recordConsumedPhrase(val);
-    feedInput.value = "";
-    showToast(`已投喂 ${utf8ByteLength(val)} 字节进入事件视界`);
-  });
-
-  // Charset switcher
-  charsetButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      setCharset(btn.dataset.charset);
-    });
-  });
-
-  // Physics drawer toggle
-  paramsToggleBtn.addEventListener("click", () => {
-    const willOpen = physicsDrawer.hidden;
-    physicsDrawer.hidden = !willOpen;
-    paramsToggleBtn.setAttribute("aria-expanded", String(willOpen));
-  });
-
-  // Sliders
-  massSlider.addEventListener("input", () => {
-    state.mass = Number(massSlider.value);
-    massOutput.textContent = state.mass.toFixed(2);
-    telemetryRadius.textContent = `R_s = ${state.mass.toFixed(2)}`;
-    sound.updateParams(state.mass, state.spin);
-  });
-
-  spinSlider.addEventListener("input", () => {
-    state.spin = Number(spinSlider.value);
-    spinOutput.textContent = state.spin.toFixed(2);
-    telemetrySpin.textContent = `a* = ${state.spin.toFixed(2)} c`;
-    sound.updateParams(state.mass, state.spin);
-  });
-
-  entropySlider.addEventListener("input", () => {
-    state.entropy = Number(entropySlider.value);
-    entropyOutput.textContent = state.entropy.toFixed(2);
-  });
-
-  // Freeze time toggle
-  function toggleFreeze() {
-    state.frozen = !state.frozen;
-    freezeToggleBtn.setAttribute("aria-pressed", String(state.frozen));
-    freezeToggleBtn.textContent = state.frozen ? "恢复时间" : "冻结时间";
-    showToast(state.frozen ? "事件视界已冻结" : "时间膨胀已恢复");
-  }
-  freezeToggleBtn.addEventListener("click", toggleFreeze);
-
-  // Audio toggle
-  audioToggleBtn.addEventListener("click", () => {
-    const active = sound.toggle();
-    audioToggleBtn.setAttribute("aria-pressed", String(active));
-    audioToggleBtn.textContent = active ? "声场: 开" : "声场: 关";
-    sound.updateParams(state.mass, state.spin);
-    if (active) showToast("深空低频脉冲声场已开启");
-  });
-
-  // Snapshot modal
-  snapshotBtn.addEventListener("click", openSnapshotModal);
-  snapshotCloseBtn.addEventListener("click", closeSnapshotModal);
-  snapshotModal.addEventListener("click", (e) => {
-    if (e.target === snapshotModal) closeSnapshotModal();
-  });
-  snapshotCopyBtn.addEventListener("click", () => {
-    copyTextToClipboard(snapshotPre.textContent, "已复制整帧乱码字符黑洞到剪贴板");
-  });
-
-  // Entropy Lab interactions
-  labInput.addEventListener("input", updateEntropyLab);
-  labDistanceSlider.addEventListener("input", updateEntropyLab);
-  labRerollBtn.addEventListener("click", () => {
-    labSeed += 13;
-    updateEntropyLab();
-  });
-  labCopyBtn.addEventListener("click", () => {
-    copyTextToClipboard(labOutput.textContent, "已复制坍缩乱码文本");
-  });
-  labCastBtn.addEventListener("click", () => {
-    const src = labInput.value.trim();
-    if (!src) return;
-    const excerpt = src.slice(0, 48);
-    spawnTextIntoOrbit(excerpt);
-    recordConsumedPhrase(excerpt);
-    document.getElementById("singularity").scrollIntoView({ behavior: "smooth" });
-    showToast("已将实验台文本发射进黑洞吸积盘");
-  });
-
-  // Keyboard shortcuts (ignored when typing in inputs/textareas)
+  // Silent Easter egg: any typed printable character enters orbit and dissolves into the black hole
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !snapshotModal.hidden) {
-      closeSnapshotModal();
-      return;
-    }
-    const tag = document.activeElement?.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA") return;
-
-    if (e.code === "Space") {
-      e.preventDefault();
-      toggleFreeze();
-    } else if (e.key === "c" || e.key === "C") {
-      openSnapshotModal();
-    } else if (e.key === "1") {
-      setCharset("mojibake");
-    } else if (e.key === "2") {
-      setCharset("cjk");
-    } else if (e.key === "3") {
-      setCharset("braille");
-    } else if (e.key === "4") {
-      setCharset("ascii");
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key.length === 1) {
+      spawnOrbitalText(e.key);
     }
   });
 
   // =========================================================================
-  // Initialization
+  // Boot
   // =========================================================================
   initStars();
-  resizeCanvas();
-  updateEntropyLab();
-  refreshConsumedLog();
-
-  // Initial dramatic title decode & ambient infalling stream
-  scrambleElementText(heroTitle, "HOLLOW", 880);
-  scrambleElementText(heroGlyphEcho, `[ ${ECHO_PHRASES[0]} ]`, 950);
-  setTimeout(() => {
-    spawnTextIntoOrbit("HOLLOW//黑洞·锟斤拷烫烫烫");
-  }, 420);
-
-  setInterval(cycleHeroEcho, 4600);
-  setInterval(flickerHawkingLog, 1800);
-
+  resize();
   requestAnimationFrame(tick);
 })();
