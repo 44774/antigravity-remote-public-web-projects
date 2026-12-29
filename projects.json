@@ -9,10 +9,10 @@
     {
       "slug": "hollow",
       "title": "HOLLOW",
-      "description": "整页完全由实时乱码字符构成的极简黑洞视觉作品，画面仅保留由乱码字符编织的 HOLLOW 与旋转黑洞事件视界。",
+      "description": "整页完全由纯 ASCII 乱码字符构成的极简黑洞视觉作品，画面仅保留由实时 ASCII 字符编织的 HOLLOW 与旋转黑洞事件视界。",
       "path": "projects/hollow/",
       "category": "实验",
-      "tags": ["Canvas", "Mojibake", "ASCII", "Black Hole"],
+      "tags": ["Canvas", "ASCII", "Black Hole"],
       "status": "live",
       "createdAt": "2026-12-29",
       "updatedAt": "2026-12-29",

@@ -2,25 +2,25 @@
   "use strict";
 
   // =========================================================================
-  // Garbled Character Pools (Mojibake / Corrupted CJK / Latin-1 / Shade / Void)
+  // Pure 7-bit Printable ASCII Garbled Character Pools (0x21 - 0x7E only)
   // =========================================================================
   const RAMP = [
-    "·", ":", "¬", "¿", "±", "ø", "â", "Ã", "Æ", "Þ", "Ð",
-    "░", "屯", "烫", "斤", "拷", "锟", "▒", "Ø", "▓", "█"
+    ".", "`", "'", ",", ":", "-", "~", ";", "^", "!", "/", "\\", "|",
+    "=", "+", "*", "?", "x", "v", "c", "z", "0", "X", "$", "&", "%", "#", "@"
   ];
 
   const GLITCH = [
-    "\uFFFD", "锟", "斤", "拷", "烫", "屯", "Ã", "â", "€",
-    "Ø", "Æ", "Þ", "Ð", "ß", "∅", "░", "▒", "▓", "ｱ", "ｲ", "ｳ"
+    "?", "!", "#", "%", "$", "@", "&", "*", "/", "\\", "|",
+    "_", "^", "~", ";", ":", "<", ">", "{", "}", "[", "]", "0", "1", "X", "F", "E"
   ];
 
   const TITLE_CORE = [
-    "█", "▓", "锟", "斤", "拷", "烫", "Ø", "Æ", "Þ", "Ð",
-    "Ã", "\uFFFD", "▓", "█", "▒", "屯", "ß", "▓"
+    "@", "#", "%", "&", "$", "8", "M", "W", "X", "H",
+    "0", "?", "!", "*", "+", "=", "/", "\\", "{", "}"
   ];
 
-  const TITLE_AURA = ["░", "·", ":", "¬", "ø", "∅", "\uFFFD", "±"];
-  const VOID_DUST = ["·", ":", "°", "ø", "¬", "∅", "×", "\uFFFD", "⠁", "⠈", "⠐"];
+  const TITLE_AURA = [".", ":", ";", ",", "-", "~", "'", "`", "^", "!"];
+  const VOID_DUST = [".", ",", ":", ";", "`", "'", "+", "*", "x", "-"];
 
   // =========================================================================
   // Character-Matrix Letterforms for "HOLLOW" (Large 7-row & Compact 5-row)
@@ -669,7 +669,7 @@
       if (proximity > 0.15 && Math.random() < proximity * 0.24) {
         p.char =
           proximity > 0.78 && Math.random() < 0.5
-            ? "\uFFFD"
+            ? "?"
             : GLITCH[Math.floor(Math.random() * GLITCH.length)];
       }
 
@@ -690,7 +690,7 @@
             : proximity > 0.3
             ? "rgba(235, 165, 92, 0.92)"
             : "rgba(240, 234, 224, 0.9)";
-        ctx.font = isWideChar(p.char) ? wideFont : baseFont;
+        ctx.font = baseFont;
         ctx.fillText(p.char, gridOriginX + (col + 0.5) * cellW, gridOriginY + (row + 0.5) * cellH);
       }
     }
@@ -768,11 +768,14 @@
     state.pointer.pressing = false;
   });
 
-  // Silent Easter egg: any typed printable character enters orbit and dissolves into the black hole
+  // Silent Easter egg: any typed printable ASCII character enters orbit and dissolves into the black hole
   window.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key.length === 1) {
-      spawnOrbitalText(e.key);
+      const asciiChar = /^[\x21-\x7E]$/.test(e.key)
+        ? e.key
+        : GLITCH[Math.floor(Math.random() * GLITCH.length)];
+      spawnOrbitalText(asciiChar);
     }
   });
 
