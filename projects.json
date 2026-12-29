@@ -7,6 +7,18 @@
   },
   "projects": [
     {
+      "slug": "hollow",
+      "title": "HOLLOW · 黑洞乱码视界",
+      "description": "完全由实时乱码字符（Mojibake / 编码崩坏 / 盲文 / ASCII）构建的交互式相对论黑洞网站，支持引力透镜吸积盘、向奇点投喂文字、视界熵增实验台与纯文本帧截取。",
+      "path": "projects/hollow/",
+      "category": "实验",
+      "tags": ["Canvas", "Mojibake", "ASCII", "Black Hole", "Web Audio"],
+      "status": "live",
+      "createdAt": "2026-12-29",
+      "updatedAt": "2026-12-29",
+      "featured": true
+    },
+    {
       "slug": "starter-template",
       "title": "示例项目模板",
       "description": "展示标准项目目录结构、相对路径规范以及返回导航页链接的最小静态页面示例，可直接作为新项目参考模板。",
