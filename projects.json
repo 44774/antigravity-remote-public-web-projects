@@ -7,6 +7,19 @@
   },
   "projects": [
     {
+      "slug": "weave-office",
+      "title": "织语办公 Weave Office",
+      "description": "采用 Material 3 Expressive 设计语言打造的在线协同办公官网首页，内置实时云文档、多维表格、灵感演示、无限白板交互体验台与动态主题色切换。",
+      "path": "projects/weave-office/",
+      "category": "展示",
+      "tags": ["Material 3 Expressive", "Office", "HTML", "CSS", "JavaScript"],
+      "status": "live",
+      "createdAt": "2026-12-29",
+      "updatedAt": "2026-12-29",
+      "cover": "projects/weave-office/cover.jpg",
+      "featured": true
+    },
+    {
       "slug": "hollow",
       "title": "HOLLOW",
       "description": "整页完全由纯 ASCII 乱码字符构成的极简黑洞视觉作品，画面仅保留由实时 ASCII 字符编织的 HOLLOW 与旋转黑洞事件视界。",
